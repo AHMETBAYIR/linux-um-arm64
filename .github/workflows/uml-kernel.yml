@@ -52,6 +52,11 @@ jobs:
           KEOF
           tail -n 22 arch/um/Kconfig
 
+      - name: Patch SELinux to stay permissive (bring-up only)
+        run: |
+          sed -i 's|^\tnew_value = !!scan_value;|\tnew_value = 0; /* UML bring-up: always stay permissive */|' security/selinux/selinuxfs.c
+          grep -n "always stay permissive" security/selinux/selinuxfs.c
+
       - name: Configure (defconfig + Android options)
         run: |
           make $MAKE_ARGS LLVM=$NDK_BIN/ defconfig
