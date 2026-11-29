@@ -57,6 +57,36 @@ jobs:
           sed -i 's|^\tnew_value = !!scan_value;|\tnew_value = 0; /* UML bring-up: always stay permissive */|' security/selinux/selinuxfs.c
           grep -n "always stay permissive" security/selinux/selinuxfs.c
 
+      - name: Ensure bpf_jit_enable sysctl exists (Android's netbpfload writes it)
+        run: |
+          python3 - <<'PY'
+          p = "net/core/sysctl_net_core.c"
+          s = open(p).read()
+          if "uml_dummy_bpf_jit_enable" in s:
+              print("dummy bpf_jit_enable sysctl already present")
+          else:
+              old = "static struct ctl_table net_core_table[] = {\n"
+              new = ("static int uml_dummy_bpf_jit_enable;\n\n"
+                     "static struct ctl_table net_core_table[] = {\n"
+                     "#ifndef CONFIG_BPF_JIT\n"
+                     "\t{\n"
+                     "\t\t.procname\t= \"bpf_jit_enable\",\n"
+                     "\t\t.data\t\t= &uml_dummy_bpf_jit_enable,\n"
+                     "\t\t.maxlen\t\t= sizeof(int),\n"
+                     "\t\t.mode\t\t= 0644,\n"
+                     "\t\t.proc_handler\t= proc_dointvec,\n"
+                     "\t},\n"
+                     "#endif\n")
+              assert s.count(old) == 1
+              open(p, "w").write(s.replace(old, new))
+              print("added dummy bpf_jit_enable sysctl")
+          PY
+
+      - name: Report an LTS kernel version (Android V+ refuses non-LTS kernels)
+        run: |
+          sed -i -e 's/^VERSION = .*/VERSION = 6/' -e 's/^PATCHLEVEL = .*/PATCHLEVEL = 12/' -e 's/^SUBLEVEL = .*/SUBLEVEL = 0/' -e 's/^EXTRAVERSION =.*/EXTRAVERSION =/' Makefile
+          head -n 6 Makefile
+
       - name: Configure (defconfig + Android options)
         run: |
           make $MAKE_ARGS LLVM=$NDK_BIN/ defconfig
@@ -91,6 +121,13 @@ jobs:
             --enable FS_VERITY \
             --enable FS_ENCRYPTION \
             --enable BPF_SYSCALL \
+            --enable NET_SCHED \
+            --enable NET_CLS \
+            --enable NET_CLS_ACT \
+            --enable NET_CLS_BPF \
+            --enable NET_ACT_BPF \
+            --enable NET_SCH_INGRESS \
+            --enable BPF_STREAM_PARSER \
             --enable CGROUP_BPF \
             --enable SECCOMP \
             --enable SECCOMP_FILTER \
