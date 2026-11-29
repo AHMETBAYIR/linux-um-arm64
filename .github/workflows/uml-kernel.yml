@@ -85,6 +85,8 @@ jobs:
             --enable BLK_DEV_DM \
             --enable DM_BUFIO \
             --enable DM_VERITY \
+            --enable CRYPTO_SHA256 \
+            --enable CRYPTO_SHA512 \
             --enable FUSE_FS \
             --enable FS_VERITY \
             --enable FS_ENCRYPTION \
@@ -98,7 +100,7 @@ jobs:
             --enable KEYS \
             --set-str LSM "landlock,lockdown,yama,loadpin,safesetid,selinux,ipe,bpf"
           make $MAKE_ARGS LLVM=$NDK_BIN/ olddefconfig
-          grep -E '^CONFIG_(STATIC_LINK|ANDROID_BINDER_IPC|ANDROID_BINDERFS|EROFS_FS|PSI|MEMCG|USER_NS|AUDIT|SECURITY_SELINUX|UNIX98_PTYS|LSM|BLK_DEV_DM|DM_VERITY|FUSE_FS|FS_VERITY|BPF_SYSCALL|SECCOMP|USERFAULTFD)=' .config | tee config-check.txt
+          grep -E '^CONFIG_(STATIC_LINK|ANDROID_BINDER_IPC|ANDROID_BINDERFS|EROFS_FS|PSI|MEMCG|USER_NS|AUDIT|SECURITY_SELINUX|UNIX98_PTYS|LSM|BLK_DEV_DM|DM_VERITY|CRYPTO_SHA256|FUSE_FS|FS_VERITY|BPF_SYSCALL|SECCOMP|USERFAULTFD)=' .config | tee config-check.txt
 
       - name: Build kernel
         run: |
