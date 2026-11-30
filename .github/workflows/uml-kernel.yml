@@ -57,29 +57,54 @@ jobs:
           sed -i 's|^\tnew_value = !!scan_value;|\tnew_value = 0; /* UML bring-up: always stay permissive */|' security/selinux/selinuxfs.c
           grep -n "always stay permissive" security/selinux/selinuxfs.c
 
-      - name: Ensure bpf_jit_enable sysctl exists (Android's netbpfload writes it)
+      - name: Ensure bpf_jit sysctl stand-ins exist (Android's netbpfload writes them)
         run: |
           python3 - <<'PY'
           p = "net/core/sysctl_net_core.c"
           s = open(p).read()
-          if "uml_dummy_bpf_jit_enable" in s:
-              print("dummy bpf_jit_enable sysctl already present")
+          changed = False
+
+          enable_var = "static int uml_dummy_bpf_jit_enable;\n"
+          table_start = "static struct ctl_table net_core_table[] = {\n"
+
+          def entry(name, var, size, handler):
+              return ("\t{\n"
+                      "\t\t.procname\t= \"%s\",\n"
+                      "\t\t.data\t\t= &%s,\n"
+                      "\t\t.maxlen\t\t= %s,\n"
+                      "\t\t.mode\t\t= 0644,\n"
+                      "\t\t.proc_handler\t= %s,\n"
+                      "\t},\n") % (name, var, size, handler)
+
+          extra_vars = ("static int uml_dummy_bpf_jit_harden;\n"
+                        "static int uml_dummy_bpf_jit_kallsyms;\n"
+                        "static unsigned long uml_dummy_bpf_jit_limit;\n")
+          extra_entries = (entry("bpf_jit_harden", "uml_dummy_bpf_jit_harden", "sizeof(int)", "proc_dointvec") +
+                           entry("bpf_jit_kallsyms", "uml_dummy_bpf_jit_kallsyms", "sizeof(int)", "proc_dointvec") +
+                           entry("bpf_jit_limit", "uml_dummy_bpf_jit_limit", "sizeof(unsigned long)", "proc_doulongvec_minmax"))
+
+          if "uml_dummy_bpf_jit_enable" not in s:
+              assert s.count(table_start) == 1
+              s = s.replace(table_start,
+                            enable_var + "\n" + table_start + "#ifndef CONFIG_BPF_JIT\n" +
+                            entry("bpf_jit_enable", "uml_dummy_bpf_jit_enable", "sizeof(int)", "proc_dointvec") +
+                            "#endif\n")
+              changed = True
+
+          if "uml_dummy_bpf_jit_kallsyms" not in s:
+              assert s.count(enable_var) == 1
+              s = s.replace(enable_var, enable_var + extra_vars)
+              marker = "\t\t.data\t\t= &uml_dummy_bpf_jit_enable,\n"
+              i = s.index(marker)
+              j = s.index("#endif\n", i)
+              s = s[:j] + extra_entries + s[j:]
+              changed = True
+
+          if changed:
+              open(p, "w").write(s)
+              print("patched bpf_jit sysctl stand-ins")
           else:
-              old = "static struct ctl_table net_core_table[] = {\n"
-              new = ("static int uml_dummy_bpf_jit_enable;\n\n"
-                     "static struct ctl_table net_core_table[] = {\n"
-                     "#ifndef CONFIG_BPF_JIT\n"
-                     "\t{\n"
-                     "\t\t.procname\t= \"bpf_jit_enable\",\n"
-                     "\t\t.data\t\t= &uml_dummy_bpf_jit_enable,\n"
-                     "\t\t.maxlen\t\t= sizeof(int),\n"
-                     "\t\t.mode\t\t= 0644,\n"
-                     "\t\t.proc_handler\t= proc_dointvec,\n"
-                     "\t},\n"
-                     "#endif\n")
-              assert s.count(old) == 1
-              open(p, "w").write(s.replace(old, new))
-              print("added dummy bpf_jit_enable sysctl")
+              print("bpf_jit sysctl stand-ins already present")
           PY
 
       - name: Report an LTS kernel version (Android V+ refuses non-LTS kernels)
