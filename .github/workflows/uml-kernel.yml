@@ -138,8 +138,16 @@ jobs:
             --enable ANDROID_BINDERFS \
             --enable EROFS_FS \
             --enable PSI \
+            --enable UML_IOMEM_EMULATION \
+            --enable UML_DMA_EMULATION \
+            --enable USB_SUPPORT \
+            --enable USB \
             --enable USBIP_CORE \
             --enable USBIP_VHCI_HCD \
+            --enable CFG80211 \
+            --enable MAC80211 \
+            --enable WLAN \
+            --enable WLAN_VENDOR_REALTEK \
             --enable RTW88 \
             --enable RTW88_USB \
             --enable RTW88_8821AU \
