@@ -140,6 +140,8 @@ jobs:
             --enable PSI \
             --enable UML_IOMEM_EMULATION \
             --enable UML_DMA_EMULATION \
+            --enable UML_NET \
+            --enable UML_NET_VECTOR \
             --enable USB_SUPPORT \
             --enable USB \
             --enable USBIP_CORE \
