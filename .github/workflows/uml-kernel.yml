@@ -2,6 +2,11 @@ name: Build UML kernel (Android + binder)
 
 on:
   workflow_dispatch:
+  inputs:
+    lts_relabel:
+      description: 'Report an LTS version (6.12) instead of the real one — needed only for Android userspace guests'
+      type: boolean
+      default: false
 
 jobs:
   build:
@@ -123,6 +128,12 @@ jobs:
               print("patched jited_prog_len")
           PY
           grep -n "UML bring-up: interpreter only" kernel/bpf/syscall.c
+
+      - name: Report an LTS kernel version (only for Android userspace guests)
+        if: ${{ inputs.lts_relabel }}
+        run: |
+          sed -i -e 's/^VERSION = .*/VERSION = 6/' -e 's/^PATCHLEVEL = .*/PATCHLEVEL = 12/' -e 's/^SUBLEVEL = .*/SUBLEVEL = 0/' Makefile
+          head -n 6 Makefile
 
       - name: Configure (defconfig + Android options)
         run: |
