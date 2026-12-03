@@ -107,6 +107,23 @@ jobs:
               print("bpf_jit sysctl stand-ins already present")
           PY
 
+      - name: Report a JIT length for interpreted BPF programs (Android's loader insists on JIT)
+        run: |
+          python3 - <<'PY'
+          p = "kernel/bpf/syscall.c"
+          s = open(p).read()
+          old = "\t\tinfo.jited_prog_len = prog->jited_len;\n"
+          new = ("\t\tinfo.jited_prog_len = prog->jited ? prog->jited_len : 4; "
+                 "/* UML bring-up: interpreter only */\n")
+          if "UML bring-up: interpreter only" in s:
+              print("already patched")
+          else:
+              assert s.count(old) == 1
+              open(p, "w").write(s.replace(old, new))
+              print("patched jited_prog_len")
+          PY
+          grep -n "UML bring-up: interpreter only" kernel/bpf/syscall.c
+
       - name: Report an LTS kernel version (Android V+ refuses non-LTS kernels)
         run: |
           sed -i -e 's/^VERSION = .*/VERSION = 6/' -e 's/^PATCHLEVEL = .*/PATCHLEVEL = 12/' -e 's/^SUBLEVEL = .*/SUBLEVEL = 0/' -e 's/^EXTRAVERSION =.*/EXTRAVERSION =/' Makefile
