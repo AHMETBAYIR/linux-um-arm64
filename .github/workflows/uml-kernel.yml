@@ -138,6 +138,11 @@ jobs:
             --enable ANDROID_BINDERFS \
             --enable EROFS_FS \
             --enable PSI \
+            --enable USBIP_CORE \
+            --enable USBIP_VHCI_HCD \
+            --enable RTW88 \
+            --enable RTW88_USB \
+            --enable RTW88_8821AU \
             --enable MEMCG \
             --enable NAMESPACES \
             --enable USER_NS \
