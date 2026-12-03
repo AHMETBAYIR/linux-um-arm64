@@ -124,11 +124,6 @@ jobs:
           PY
           grep -n "UML bring-up: interpreter only" kernel/bpf/syscall.c
 
-      - name: Report an LTS kernel version (Android V+ refuses non-LTS kernels)
-        run: |
-          sed -i -e 's/^VERSION = .*/VERSION = 6/' -e 's/^PATCHLEVEL = .*/PATCHLEVEL = 12/' -e 's/^SUBLEVEL = .*/SUBLEVEL = 0/' -e 's/^EXTRAVERSION =.*/EXTRAVERSION =/' Makefile
-          head -n 6 Makefile
-
       - name: Configure (defconfig + Android options)
         run: |
           make $MAKE_ARGS LLVM=$NDK_BIN/ defconfig
